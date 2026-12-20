@@ -1,0 +1,89 @@
+name: Build standalone release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-2022
+            platform: win32-x64
+            extension: .exe
+          - runner: ubuntu-22.04
+            platform: linux-x64
+            extension: ""
+          - runner: ubuntu-24.04-arm
+            platform: linux-arm64
+            extension: ""
+          - runner: macos-15-intel
+            platform: darwin-x64
+            extension: ""
+          - runner: macos-14
+            platform: darwin-arm64
+            extension: ""
+    runs-on: ${{ matrix.runner }}
+    env:
+      CHATGPT2API_AUTH_KEY: build-only-test-key
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          python-version: "3.13"
+      - name: Validate version
+        shell: bash
+        run: |
+          node -e "const fs=require('fs'); const v=fs.readFileSync('VERSION','utf8').trim(); if(require('./cli/package.json').version!==v) throw Error('VERSION and CLI version differ'); if(process.env.GITHUB_REF_TYPE==='tag' && process.env.GITHUB_REF_NAME!=='v'+v) throw Error('Tag and VERSION differ');"
+      - name: Build frontend
+        working-directory: web
+        run: |
+          bun install --frozen-lockfile
+          bun run build
+      - name: Install Python dependencies
+        run: uv sync --frozen
+      - name: Test Python CLI and config
+        run: uv run python -m unittest test.test_cli test.test_config
+      - name: Test npm launcher
+        run: npm --prefix cli test
+      - name: Build native executable
+        run: uv run --with "pyinstaller==6.22.3" python scripts/build_release.py
+      - name: Smoke test executable
+        run: uv run python scripts/smoke_release.py dist/release/chatgpt2api-${{ matrix.platform }}${{ matrix.extension }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chatgpt2api-${{ matrix.platform }}
+          path: dist/release/*
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Assemble checksums
+        run: cat release-assets/*.sha256 > release-assets/SHA256SUMS
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" release-assets/chatgpt2api-* release-assets/SHA256SUMS --verify-tag --title "ChatGPT2API $GITHUB_REF_NAME" --generate-notes

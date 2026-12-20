@@ -1,0 +1,31 @@
+name: Publish npm CLI
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          registry-url: https://registry.npmjs.org
+      - name: Test and check release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          npm --prefix cli test
+          VERSION=$(node -p "require('./cli/package.json').version")
+          gh release view "v$VERSION" --json isDraft,assets > release.json
+          node -e "const r=require('./release.json'); if(r.isDraft) throw Error('Release is a draft'); for(const n of ['SHA256SUMS','chatgpt2api-win32-x64.exe','chatgpt2api-linux-x64','chatgpt2api-linux-arm64','chatgpt2api-darwin-x64','chatgpt2api-darwin-arm64']) if(!r.assets.some(a=>a.name===n)) throw Error('Missing release asset: '+n);"
+      - name: Publish with npm Trusted Publishing
+        working-directory: cli
+        run: npm publish --access public --provenance
