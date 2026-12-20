@@ -12,6 +12,9 @@ jobs:
   proot:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
+    env:
+      # Ubuntu's older proot can fail in its seccomp acceleration on hosted ARM kernels.
+      PROOT_NO_SECCOMP: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,6 +32,8 @@ jobs:
           uv tool install --default-index https://pypi.org/simple proot-distro
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Install Ubuntu root filesystem
-        run: proot-distro install ubuntu:24.04
+        run: |
+          proot-distro install ubuntu:24.04
+          proot-distro login ubuntu -- /bin/true
       - name: Run Linux ARM64 executable through the Termux bridge
         run: node scripts/smoke_termux.mjs

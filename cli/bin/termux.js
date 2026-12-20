@@ -92,5 +92,6 @@ export async function prepareTermuxLaunch(args, { download, runtimeVersion, arch
   const directory = posix.join(home, '.cache', 'chatgpt2api', 'runtime', runtimeVersion, 'linux-arm64');
   const executable = await download({ platform: 'linux', arch: 'arm64', directory });
   process.stderr.write('Starting ChatGPT2API through Ubuntu/proot (experimental). Open http://127.0.0.1:3000, or your selected port, in the Android browser.\n');
+  process.stderr.write(`Termux data directory: ${settings.dataDirectory} (config.json contains the administrator key).\n`);
   return termuxCommand(settings, executable, env);
 }

@@ -4,6 +4,9 @@ Run the ChatGPT2API dashboard and API without installing Python or cloning the r
 Requires Node.js 22 or newer. The first run downloads a native executable from
 [GitHub Releases](https://github.com/hcyk268/chatgpt2api/releases) and verifies its SHA-256 checksum.
 
+On Android/Termux ARM64, follow the experimental `@termux` setup below. The stable `latest`
+version (`1.8.1`) does not support Android.
+
 ```sh
 npx @videoveo3pro/chatgpt2api
 ```
