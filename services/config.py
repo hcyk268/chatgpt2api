@@ -12,8 +12,9 @@ from urllib.parse import urlsplit
 from services.storage.base import StorageBackend
 
 BASE_DIR = Path(__file__).resolve().parents[1]
-DATA_DIR = BASE_DIR / "data"
-CONFIG_FILE = BASE_DIR / "config.json"
+HOME_DIR = Path(os.environ.get("CHATGPT2API_HOME") or BASE_DIR).expanduser().resolve()
+DATA_DIR = HOME_DIR / "data"
+CONFIG_FILE = HOME_DIR / "config.json"
 VERSION_FILE = BASE_DIR / "VERSION"
 BACKUP_STATE_FILE = DATA_DIR / "backup_state.json"
 

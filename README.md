@@ -47,6 +47,12 @@
 
 ## Quick start
 
+### Terminal / standalone release
+
+The standalone distribution bundles Python and the dashboard into a native executable.
+See [publishing and installation](./docs/publishing.md) for build instructions and release status.
+The npm launcher lives in [`cli/`](./cli); publish the native GitHub Release before publishing the launcher.
+
 ### Docker
 
 ```bash

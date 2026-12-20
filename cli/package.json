@@ -1,0 +1,15 @@
+{
+  "name": "@videoveo3pro/chatgpt2api",
+  "version": "1.8.1",
+  "description": "Run the ChatGPT2API dashboard and API from your terminal. No Python installation required.",
+  "type": "module",
+  "bin": { "chatgpt2api": "bin/cli.js" },
+  "files": ["bin", "README.md", "LICENSE"],
+  "engines": { "node": ">=22" },
+  "repository": { "type": "git", "url": "git+https://github.com/hcyk268/chatgpt2api.git", "directory": "cli" },
+  "homepage": "https://github.com/hcyk268/chatgpt2api#readme",
+  "bugs": { "url": "https://github.com/hcyk268/chatgpt2api/issues" },
+  "license": "MIT",
+  "publishConfig": { "access": "public", "registry": "https://registry.npmjs.org/" },
+  "scripts": { "test": "node --test test/*.test.js" }
+}
