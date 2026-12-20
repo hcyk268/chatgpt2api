@@ -4,7 +4,7 @@ import { mkdtemp, readFile, readdir, rmdir, unlink, writeFile } from 'node:fs/pr
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { assetName, ensureBinary, parseChecksum } from '../bin/cli.js';
+import { assetName, ensureBinary, parseChecksum, runtimeVersion } from '../bin/cli.js';
 
 async function temporaryDirectory(t) {
   const directory = await mkdtemp(join(tmpdir(), 'chatgpt2api-download-test-'));
@@ -67,4 +67,21 @@ test('unpublished release returns an actionable error', async t => {
   const directory = await temporaryDirectory(t);
   await assert.rejects(ensureBinary({ directory, fetcher: async () => new Response('', { status: 404 }) }), /Release v.*must be published first/);
   assert.deepEqual(await readdir(directory), []);
+});
+
+test('explicit Linux ARM64 target downloads the backend release independently of launcher version', async t => {
+  const directory = await temporaryDirectory(t);
+  const binary = 'linux arm64 executable';
+  const digest = createHash('sha256').update(binary).digest('hex');
+  const requests = [];
+  const executable = await ensureBinary({
+    platform: 'linux', arch: 'arm64', directory,
+    fetcher: async url => {
+      requests.push(url);
+      return new Response(url.endsWith('/SHA256SUMS') ? `${digest}  chatgpt2api-linux-arm64\n` : binary);
+    },
+  });
+  assert.ok(requests[0].endsWith(`/v${runtimeVersion}/SHA256SUMS`));
+  assert.ok(requests[1].endsWith(`/v${runtimeVersion}/chatgpt2api-linux-arm64`));
+  assert.equal(await readFile(executable, 'utf8'), binary);
 });

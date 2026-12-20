@@ -47,7 +47,7 @@ jobs:
       - name: Validate version
         shell: bash
         run: |
-          node -e "const fs=require('fs'); const v=fs.readFileSync('VERSION','utf8').trim(); if(require('./cli/package.json').version!==v) throw Error('VERSION and CLI version differ'); if(process.env.GITHUB_REF_TYPE==='tag' && process.env.GITHUB_REF_NAME!=='v'+v) throw Error('Tag and VERSION differ');"
+          node -e "const fs=require('fs'); const v=fs.readFileSync('VERSION','utf8').trim(); const p=require('./cli/package.json'); if((p.chatgpt2api?.runtimeVersion || p.version)!==v) throw Error('VERSION and CLI runtime version differ'); if(process.env.GITHUB_REF_TYPE==='tag' && process.env.GITHUB_REF_NAME!=='v'+v) throw Error('Tag and VERSION differ');"
       - name: Build frontend
         working-directory: web
         run: |

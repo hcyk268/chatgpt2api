@@ -1,0 +1,34 @@
+name: Test experimental Termux bridge
+
+on:
+  push:
+    branches: [codex/termux-launcher]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  proot:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+      - name: Test launcher
+        run: npm --prefix cli test
+      - name: Install real proot-distro
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y proot
+          uv tool install --default-index https://pypi.org/simple proot-distro
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Install Ubuntu root filesystem
+        run: proot-distro install ubuntu:24.04
+      - name: Run Linux ARM64 executable through the Termux bridge
+        run: node scripts/smoke_termux.mjs

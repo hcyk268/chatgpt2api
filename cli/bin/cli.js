@@ -8,9 +8,11 @@ import { join, resolve } from 'node:path';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { pathToFileURL } from 'node:url';
+import { prepareTermuxLaunch } from './termux.js';
 
 const metadata = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 export const version = metadata.version;
+export const runtimeVersion = metadata.chatgpt2api?.runtimeVersion || version;
 const repository = 'hcyk268/chatgpt2api';
 const supported = new Set(['win32-x64', 'linux-x64', 'linux-arm64', 'darwin-x64', 'darwin-arm64']);
 
@@ -21,11 +23,11 @@ export function assetName(platform = process.platform, arch = process.arch) {
   return `chatgpt2api-${platform}-${arch}${platform === 'win32' ? '.exe' : ''}`;
 }
 
-export function cacheDirectory() {
+export function cacheDirectory(platform = process.platform, arch = process.arch) {
   const base = process.platform === 'win32'
     ? join(process.env.LOCALAPPDATA || join(homedir(), 'AppData', 'Local'), 'chatgpt2api', 'Cache')
     : join(process.env.XDG_CACHE_HOME || join(homedir(), '.cache'), 'chatgpt2api');
-  return join(base, 'runtime', version, `${process.platform}-${process.arch}`);
+  return join(base, 'runtime', runtimeVersion, `${platform}-${arch}`);
 }
 
 export function parseChecksum(text, name) {
@@ -35,8 +37,8 @@ export function parseChecksum(text, name) {
   return digest.toLowerCase();
 }
 
-export async function ensureBinary({ directory = cacheDirectory(), fetcher = fetch, baseUrl = `https://github.com/${repository}/releases/download/v${version}` } = {}) {
-  const name = assetName();
+export async function ensureBinary({ platform = process.platform, arch = process.arch, directory = cacheDirectory(platform, arch), fetcher = fetch, baseUrl = `https://github.com/${repository}/releases/download/v${runtimeVersion}` } = {}) {
+  const name = assetName(platform, arch);
   const executable = join(directory, name);
   const receipt = `${executable}.sha256`;
   try {
@@ -50,9 +52,9 @@ export async function ensureBinary({ directory = cacheDirectory(), fetcher = fet
     if (error.code !== 'ENOENT') throw error;
   }
   await mkdir(directory, { recursive: true });
-  process.stderr.write(`Downloading ChatGPT2API ${version} for ${process.platform}-${process.arch} (first run)...\n`);
+  process.stderr.write(`Downloading ChatGPT2API ${runtimeVersion} for ${platform}-${arch} (first run)...\n`);
   const checksums = await fetcher(`${baseUrl}/SHA256SUMS`, { signal: AbortSignal.timeout(30_000) });
-  if (!checksums.ok) throw new Error(`Could not download checksums (HTTP ${checksums.status}). Release v${version} must be published first.`);
+  if (!checksums.ok) throw new Error(`Could not download checksums (HTTP ${checksums.status}). Release v${runtimeVersion} must be published first.`);
   const expected = parseChecksum(await checksums.text(), name);
   const response = await fetcher(`${baseUrl}/${name}`, { signal: AbortSignal.timeout(300_000) });
   if (!response.ok || !response.body) throw new Error(`Could not download ${name} (HTTP ${response.status}).`);
@@ -77,12 +79,18 @@ export async function ensureBinary({ directory = cacheDirectory(), fetcher = fet
 export async function main(args = process.argv.slice(2)) {
   if (args.includes('--version')) { console.log(version); return 0; }
   if (args.includes('--help') || args.includes('-h')) {
-    console.log(`ChatGPT2API ${version}\n\nUsage: chatgpt2api [options]\n\n  --port <number>    HTTP port (default: 3000)\n  --host <address>   Bind address (default: 127.0.0.1)\n  --data-dir <path>  Directory containing config.json and data/\n  --no-browser      Do not open the dashboard\n  --version         Show version\n  --help            Show help\n\nThe first run downloads a standalone release. Python is bundled.\nConfiguration: %APPDATA%/chatgpt2api on Windows; ~/.chatgpt2api on macOS/Linux.\nSet CHATGPT2API_HOME to override it. Git storage requires Git installed separately.`);
+    console.log(`ChatGPT2API launcher ${version} (backend ${runtimeVersion})\n\nUsage: chatgpt2api [options]\n\n  --port <number>    HTTP port (default: 3000)\n  --host <address>   Bind address (default: 127.0.0.1)\n  --data-dir <path>  Directory containing config.json and data/\n  --no-browser      Do not open the dashboard\n  --version         Show launcher version\n  --help            Show help\n\nThe first run downloads a standalone release. Python is bundled.\nConfiguration: %APPDATA%/chatgpt2api on Windows; ~/.chatgpt2api on macOS/Linux/Termux.\nTermux ARM64 (experimental): install proot-distro and Ubuntu first; see the package README.\nSet CHATGPT2API_HOME to override data or CHATGPT2API_PROOT_DISTRO to select an installed Ubuntu/Debian container.\nGit storage requires Git installed separately.`);
     return 0;
   }
-  const executable = await ensureBinary();
+  const launch = process.platform === 'android'
+    ? await prepareTermuxLaunch(args, { download: ensureBinary, runtimeVersion })
+    : { command: await ensureBinary(), args };
+  return runChild(launch);
+}
+
+export async function runChild(launch) {
   return await new Promise((resolve, reject) => {
-    const child = spawn(executable, args, { stdio: 'inherit', windowsHide: true });
+    const child = spawn(launch.command, launch.args, { stdio: 'inherit', windowsHide: true });
     const forward = signal => { if (!child.killed) child.kill(signal); };
     const interrupt = () => forward('SIGINT');
     const terminate = () => forward('SIGTERM');

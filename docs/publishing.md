@@ -23,7 +23,7 @@ contacting upstream providers. Native output is under `dist/release/` (ignored b
 
 ## Publish native releases
 
-1. Keep `VERSION` and `cli/package.json` version equal. Update CLI documentation if changing its npm name.
+1. Keep `VERSION` equal to `cli/package.json`'s `chatgpt2api.runtimeVersion` (or its package version when omitted). Update CLI documentation if changing its npm name.
 2. Commit the release changes and push a tag matching VERSION, for example `v1.8.1`.
 3. The **Build standalone release** workflow builds five native executables, smoke tests each,
    and publishes a GitHub Release with `SHA256SUMS` only when every build passes.
@@ -43,7 +43,11 @@ npm pack --dry-run
 npm publish --access public
 ```
 
-Publish only after all native release assets are available; the launcher uses the version's matching tag.
+Publish only after all native release assets are available; the launcher uses the backend runtime's matching tag.
+Launcher-only updates may use a newer npm package version and set `chatgpt2api.runtimeVersion` to an
+existing backend release, without rebuilding identical executables. The experimental Termux launcher
+uses `publishConfig.tag=termux` and must be published with `npm publish --access public --tag termux`.
+Do not move the stable `latest` tag until real Android device testing succeeds.
 The package whitelist excludes development tests, local data, credentials, and backend source files.
 Keep `cli/LICENSE` identical to the repository LICENSE.
 
