@@ -1,6 +1,7 @@
 {
   "name": "@videoveo3pro/chatgpt2api",
-  "version": "1.8.1",
+  "version": "1.8.2-termux.0",
+  "chatgpt2api": { "runtimeVersion": "1.8.1" },
   "description": "Run the ChatGPT2API dashboard and API from your terminal. No Python installation required.",
   "type": "module",
   "bin": { "chatgpt2api": "bin/cli.js" },
@@ -10,6 +11,6 @@
   "homepage": "https://github.com/hcyk268/chatgpt2api#readme",
   "bugs": { "url": "https://github.com/hcyk268/chatgpt2api/issues" },
   "license": "MIT",
-  "publishConfig": { "access": "public", "registry": "https://registry.npmjs.org/" },
+  "publishConfig": { "access": "public", "registry": "https://registry.npmjs.org/", "tag": "termux" },
   "scripts": { "test": "node --test test/*.test.js" }
 }

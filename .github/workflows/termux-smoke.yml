@@ -1,0 +1,48 @@
+name: Test experimental Termux bridge
+
+on:
+  push:
+    branches: [codex/termux-launcher]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  proot:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+      - name: Test launcher
+        run: npm --prefix cli test
+      - name: Install real proot-distro
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libtalloc-dev
+          uv tool install --default-index https://pypi.org/simple proot-distro
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Checkout the maintained Termux proot fork
+        uses: actions/checkout@v4
+        with:
+          repository: termux/proot
+          ref: 313522956f1b189a231ae26e06b345c323eb8f44
+          path: .cache/termux-proot
+          persist-credentials: false
+      - name: Build Termux proot for the Linux ARM64 test host
+        run: |
+          # This test only runs ARM64 executables; GCC cannot build the optional -m32 loader.
+          make -C .cache/termux-proot/src -j2 proot HAS_LOADER_32BIT=
+          echo "PD_PROOT_BIN=$PWD/.cache/termux-proot/src/proot" >> "$GITHUB_ENV"
+      - name: Install Ubuntu root filesystem
+        run: |
+          proot-distro install ubuntu:24.04
+          proot-distro login ubuntu -- /bin/true
+      - name: Run Linux ARM64 executable through the Termux bridge
+        run: node scripts/smoke_termux.mjs
