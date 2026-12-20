@@ -24,7 +24,7 @@ contacting upstream providers. Native output is under `dist/release/` (ignored b
 ## Publish native releases
 
 1. Keep `VERSION` and `cli/package.json` version equal. Update CLI documentation if changing its npm name.
-2. Commit the release changes and push a tag matching VERSION, for example `v1.8.0`.
+2. Commit the release changes and push a tag matching VERSION, for example `v1.8.1`.
 3. The **Build standalone release** workflow builds five native executables, smoke tests each,
    and publishes a GitHub Release with `SHA256SUMS` only when every build passes.
 4. For build-only validation, run the workflow manually on a branch; this uploads Actions artifacts

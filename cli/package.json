@@ -1,6 +1,6 @@
 {
   "name": "@videoveo3pro/chatgpt2api",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "description": "Run the ChatGPT2API dashboard and API from your terminal. No Python installation required.",
   "type": "module",
   "bin": { "chatgpt2api": "bin/cli.js" },

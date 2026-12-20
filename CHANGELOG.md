@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 1.8.1 - 2026-12-20
+
++ [Added] Standalone executables with the bundled dashboard for Windows, Linux and macOS.
++ [Added] npm launcher: `npx @videoveo3pro/chatgpt2api`; no separate Python installation required.
++ [Added] CLI options for host, port, data directory and automatic browser opening; fresh installs generate a unique administrator key.
++ [Improved] Desktop configuration and generated files persist in the user data directory across application upgrades.
++ [Added] Automated native builds, packaged application smoke tests and npm publishing workflow.
+
 ## 1.8.0 - 2026-07-28
 
 + [Added] Default upstream request model name and default reasoning effort settings; editable in the settings page, overridable via `-standard`, `-extended`, and `-max` model name suffixes.
