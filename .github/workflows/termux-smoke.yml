@@ -37,7 +37,8 @@ jobs:
           persist-credentials: false
       - name: Build Termux proot for the Linux ARM64 test host
         run: |
-          make -C .cache/termux-proot/src -j2 proot
+          # This test only runs ARM64 executables; GCC cannot build the optional -m32 loader.
+          make -C .cache/termux-proot/src -j2 proot HAS_LOADER_32BIT=
           echo "PD_PROOT_BIN=$PWD/.cache/termux-proot/src/proot" >> "$GITHUB_ENV"
       - name: Install Ubuntu root filesystem
         run: |
